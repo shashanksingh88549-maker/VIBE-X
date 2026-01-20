@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VIBE-X Music Player</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet"
+ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+  h3{
+    color: #353983;
+  }
+:root{
+  --bg:#0b0b0b;
+  --card:#181818;
+  --muted:#b3b3b3;
+  --white:#fff;
+  --green:#353993;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{background:#000;color:#fff;padding-bottom:120px}
+
+/* HEADER */
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:16px 24px;
+}
+.logo{font-size:26px;font-weight:700;color:var(--green)}
+.search{
+  background:#222;
+  border-radius:20px;
+  padding:8px 14px;
+}
+.search input{
+  background:none;border:none;outline:none;color:#fff;width:180px
+}
+.icons i{margin-left:16px;font-size:18px;cursor:pointer}
+
+/* SECTION */
+.section{padding:24px}
+.section h2{margin-bottom:14px}
+
+/* SONG CARDS */
+.list{
+  display:flex;
+  gap:18px;
+  overflow-x:auto;
+}
+.list::-webkit-scrollbar{display:none}
+
+.card{
+  width:180px;
+  background:var(--card);
+  padding:12px;
+  border-radius:10px;
+  position:relative;
+}
+.card img{width:100%;border-radius:8px}
+.card h4{margin-top:8px;font-size:15px}
+.card p{font-size:13px;color:var(--muted)}
+
+.play{
+  position:absolute;
+  right:16px;
+  bottom:76px;
+  width:42px;height:42px;
+  background:var(--green);
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  transition:.3s;
+}
+.card:hover .play{opacity:1}
+
+/* ARTISTS */
+.artists{display:flex;gap:20px;overflow-x:auto}
+.artist{text-align:center}
+.artist img{width:130px;height:130px;border-radius:50%}
+
+/* BLINKING LYRICS EFFECT */
+@keyframes blinkLyrics {
+  0% { opacity: 0.6; color: #aaa; }
+  50% { opacity: 1; color: #1db954; }
+  100% { opacity: 0.6; color: #aaa; }
+}
+
+.blink {
+  animation: blinkLyrics 1.2s infinite;
+}
+/* REAL-TIME LYRICS */
+#lyText span{
+  display:block;
+  padding:6px 0;
+  font-size:16px;
+  color:#777;
+  opacity:0;
+  transform:translateY(10px);
+  transition:all .4s ease;
+}
+
+#lyText span.show{
+  opacity:1;
+  transform:translateY(0);
+  color:#1db954;
+  font-weight:600;
+}
+
+
+
+/* ARTISTS – EXACT 5 IN ROW */
+.artists{
+  display:grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap:20px;
+  overflow-x:auto;
+  cursor: pointer;
+}
+
+.artist img{
+  width:200px;
+  height:200px;
+  border-radius:50%;
+  object-fit:cover;
+}
+
+/* MOBILE FIX */
+@media(max-width:900px){
+  .artists{
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media(max-width:600px){
+  .artists{
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+
+/* PLAYER */
+.player{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  background:#111;
+  padding:10px 16px;
+}
+.controls{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.center i{font-size:22px;margin:0 10px;cursor:pointer}
+input[type=range]{width:100%}
+
+/* LYRICS */
+#lyrics{
+  position:fixed;
+  inset:0;
+  background:#000;
+  padding:30px;
+  display:none;
+  overflow:auto;
+}
+#lyrics h2{margin-bottom:10px}
+#lyrics p{white-space:pre-line;color:#ccc}
+.close{position:absolute;top:20px;right:20px;font-size:22px;cursor:pointer}
+
+/* MOBILE */
+@media(max-width:600px){
+  header{flex-direction:column;gap:10px}
+  .search input{width:140px}
+}
+/* TRENDING SONGS – TOUCH HORIZONTAL SWIPER */
+.list{
+  display:flex;
+  gap:18px;
+  overflow-x:auto;        /* ✅ scroll ON */
+  cursor:grab;
+  user-select:none;
+  scroll-behavior:smooth;
+}
+
+.list.active{
+  cursor:grabbing;
+}
+
+.list::-webkit-scrollbar{
+  display:none;
+}
+
+.card{
+  min-width:180px;            /* swipe ke liye must */
+  flex-shrink:0;
+}
+.time-bar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:6px;
+}
+
+.time-bar span{
+  font-size:12px;
+  color:#b3b3b3;
+  min-width:40px;
+  text-align:center;
+}
+
+#progress{
+  flex:1;
+}
+
+/* ==== SPOTIFY STYLE PLAYER ==== */
+.spotify-player{
+  height:110px;
+  display:flex;
+  align-items:center;
+  gap:20px;
+  background:#353953;
+  color:#000;
+  padding:10px 24px;
+  border-top:1px solid #ddd;
+}
+
+/* LEFT */
+.player-left .album{
+  width:90px;
+  height:90px;
+  border-radius:50%;
+  overflow:hidden;
+  border:2px solid #000;
+}
+.player-left img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+/* CENTER */
+.player-center{
+  flex:1;
+}
+
+/* PROGRESS */
+.progress-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:12px;
+}
+.progress-row input{
+  flex:1;
+}
+
+/* WAVE */
+.wave{
+  display:flex;
+  gap:4px;
+  height:35px;
+  margin:8px 0;
+  align-items:flex-end;
+}
+.wave span{
+  width:4px;
+  background:#000;
+  border-radius:2px;
+  height:10px;
+}
+.wave span:nth-child(odd){height:28px}
+.wave span:nth-child(even){height:16px}
+
+/* CONTROLS */
+.controls{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:26px;
+}
+.controls i{
+  font-size:20px;
+  cursor:pointer;
+}
+.play-big{
+  font-size:36px;
+}
+.player-info{
+  display:flex;
+  flex-direction:column;
+  margin-left:12px;
+}
+
+#playerTitle{
+  font-size:15px;
+  font-weight:600;
+  color:#fff;
+}
+
+#playerArtist{
+  font-size:13px;
+  color:#b3b3b3;
+}
+a{
+  text-decoration: none;
+  color: inherit;
+}
+
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo"><h3>VIBE-X</h3></div>
+
+  <div class="search">
+    <i class="fa fa-search"></i>
+    <input type="text" placeholder="Search songs..." oninput="searchSong(this.value)">
+  </div>
+
+  <div class="icons">
+    <i class="fa fa-heart" onclick="showFavorites()"></i>
+    <i class="fa fa-user"></i>
+  </div>
+</header>
+
+<!-- TRENDING -->
+<section class="section">
+<h2>Trending songs</h2>
+<div class="list" id="songs"></div>
+</section>
+
+<section class="section">
+<h2>Popular artists</h2>
+<a href="Music.html">
+<div class="artists">
+  <div class="artist"><img src="C:\Users\samrat\OneDrive\Pictures\Screenshots\Screenshot 2026-01-15 233954.png"><p>Arijit</p></div></a>
+  <a href="Rehman.html">
+  <div class="artist"><img src="C:\Users\samrat\OneDrive\Pictures\Screenshots\Screenshot 2026-01-18 185043.png"><p>Rahman</p></div></a>
+  <a href="King.html">
+  <div class="artist"><img src="C:\Users\samrat\OneDrive\Pictures\Screenshots\Screenshot 2026-01-18 191633.png"><p>King</p></div></a>
+  <a href="Diljit.html">
+  <div class="artist"><img src="C:\Users\samrat\OneDrive\Pictures\Screenshots\Screenshot 2026-01-18 191423.png"><p>Diljit</p></div></a>
+  <a href="AP Dhillon.html">
+  <div class="artist"><img src="C:\Users\samrat\OneDrive\Pictures\Screenshots\Screenshot 2026-01-18 191534.png"><p>AP Dhillon</p></div></a>
+</div>
+</section>
+
+
+<!-- BOTTOM PLAYER -->
+<div class="player spotify-player">
+
+  <div class="player-left">
+    <div class="album">
+      <img id="playerImg" src="C:\Users\samrat\OneDrive\Pictures\Screenshots\Screenshot 2026-01-17 180520.png">
+    </div>
+  </div>
+  <div class="player-info">
+  <div id="playerTitle">Not Playing</div>
+  <div id="playerArtist">---</div>
+</div>
+
+  <div class="player-center">
+
+    <!-- TIME BAR -->
+    <div class="progress-row">
+      <span id="currentTime">0:00</span>
+      <input type="range" id="progress" value="0">
+      <span id="duration">0:00</span>
+    </div>
+
+    <!-- WAVE -->
+    <div class="wave">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+      <i class="fa fa-random"></i>
+      <i class="fa fa-backward" onclick="prev()"></i>
+      <i class="fa fa-play-circle play-big" id="playBtn" onclick="toggle()"></i>
+      <i class="fa fa-forward" onclick="next()"></i>
+      <i class="fa fa-repeat"></i>
+    </div>
+
+  </div>
+
+</div>
+
+
+
+
+<!-- LYRICS PAGE -->
+<div id="lyrics">
+  <i class="fa fa-times close" onclick="closeLyrics()"></i>
+  <h2 id="lyTitle"></h2>
+  <p id="lyText"></p>
+</div>
+<audio id="audio"></audio>
+
+
+<script>
+const songs=[
+{
+ title:"Suniyan Suniyan",
+ artist:"Juss, Mixsingh",
+ src:"C:/Users/samrat/Downloads/Suniyan Suniyan Juss 128 Kbps.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-17 180520.png",
+ lyrics:`[00:00.02] Suniyan Suniyan
+[00:05.40] rataa de raata de
+[00:10.15] vich tu
+[00:15.80] sajna ve
+[00:21.30] door na jaana
+`
+},
+{
+ title:"Dil Tu Jaan Tu",
+ artist:"Gurnazar",
+ src:"C:/Users/samrat/Downloads/Dil Tu Jaan Tu - Gurnazar 128 Kbps.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-17 232352.png",
+ lyrics:`[00:00.10] tainu ki dassaan, mere layi kya tu?
+[00:05.11] Mere layi dhadkan, mere layi saah tu 
+[00:08.15] Tainu ki dassaan, mere layi kya tu?
+[00:10.18] Mere layi dhadkan, mere layi saah tu
+ [00:13.32] Haaye, dil tu, jaan tu, dard di dawa tu
+[00:16.35]Jad tak main jeena, mere jeen di wajah tu
+[00:20.38]Dil tu, jaan tu, dard di dawa tu
+[00:23.42]Jad tak main jeena, mere jeen di wajah tu  `
+},
+{
+ title:"Dooron Dooron",
+ artist:"Paresh Pahuja",
+ src:"C:/Users/samrat/Downloads/Dooron Dooron (PenduJatt.Com.Se).mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-16 162620.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Andaz e karam",
+ artist:"Madhur Sharma,Moin",
+ src:"C:/Users/samrat/Downloads/Andaaz e Karam-(Mr-Jat.in).mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-16 213954.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"O Rangrez",
+ artist:"Shreya Ghoshal and Javed Bashir",
+ src:"C:/Users/samrat/Downloads/O Rangrez - Bhaag Milkha Bhaag 128 Kbps.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-16 163023.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Gal Sun",
+ artist:"Sabat Batin",
+ src:"C:/Users/samrat/Downloads/Gal_Sun.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-18 192242.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Jhol",
+ artist:"Maanu and Annural Khalid",
+ src:"C:/Users/samrat/Downloads/Jhol(KoshalWorld.Com).mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-18 192727.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"O meri Laila",
+ artist:"Atif Aslam",
+ src:"C:/Users/samrat/Downloads/Meri Laila - Laila Majnu 128 Kbps.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-17 234300.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Samjho na",
+ artist:"Aditya Rikhari",
+ src:"C:/Users/samrat/Downloads/SAMJHO NA(KoshalWorld.Com).mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-16 213328.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Varoon",
+ artist:"Anand Bhaskar",
+ src:"C:/Users/samrat/Downloads/Vaaroon - Mirzapur 192 Kbps.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-18 235205.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Chaudhary",
+ artist:"Mame khan, Amit trivedi",
+ src:"C:/Users/samrat/Downloads/Chaudhary - (Raag.Fm).mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-16 162703.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Beatifull",
+ artist:"Amit trivedi",
+ src:"C:/Users/samrat/Downloads/Beautiful Goodbye - Goodbye 128 Kbps.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-17 233733.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Paaro",
+ artist:"Aditya Rikhari",
+ src:"C:/Users/samrat/Downloads/Paaro(KoshalWorld.Com).mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 001139.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Dhurandar(title track)",
+ artist:"Muhammad sadique",
+ src:"C:/Users/samrat/Downloads/Title Track Dhurandhar 128 Kbps.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 001637.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"ISHQ",
+ artist:"Faheem Abdullah",
+ src:"C:/Users/samrat/Downloads/ISHQ - Faheem Abdullah, Rauhan Malik(MpThree.in).mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 002148.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Monta Re",
+ artist:"Amit trivedi",
+ src:"C:/Users/samrat/Downloads/Monta Re Lootera 128 Kbps.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 002556.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"For A Reason",
+ artist:"karan Aujla",
+ src:"C:/Users/samrat/Downloads/For A Reason - Karan Aujla.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 003123.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+ title:"Udaarian",
+ artist:"Satinder",
+ src:"C:/Users/samrat/Downloads/Udaarian - Satinder Sartaaj.mp3",
+ img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 003638.png",
+ lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`
+},
+{
+    title:"Gehra Hua",
+    artist:"Arijit Singh",
+    src:"C:/Users/samrat/Downloads/Gehra Hua Dhurandhar 128 Kbps.mp3",
+    img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 145407.png",
+    lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`,
+  },
+  {
+    title:"Tere Bina",
+    artist:"A.R Rehman",
+    src:"C:/Users/samrat/Downloads/Tere Bina  - Guru 128 Kbps.mp3",
+    img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 185939.png",
+    lyrics:`[00:05] Dooron dooron
+[00:10] reh ke bhi
+[00:15] paas lagta hai
+[00:20] tu`,
+},
+{
+  title:"Awara Angara",
+  artist:"A.R Rehman",
+  src:"C:/Users/samrat/Downloads/Aawaara Angaara - Tere Ishk Mein 128 Kbps.mp3",
+  img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 190104.png",
+},
+{
+    title:"Thodi Si Daaru",
+    artist:"A.P Dhillon",
+    src:"C:/Users/samrat/Downloads/Thodi Si Daaru - AP Dhillon 128 Kbps.mp3",
+    img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 193717.png",
+  },
+  {
+    title:"Afsos",
+    artist:"Anuv Jain,A.P Dhillon",
+    src:"C:/Users/samrat/Downloads/Afsos Anuv Jain 128 Kbps.mp3",
+    img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 193743.png",
+  },
+  {
+    title:"With You",
+    artist:"A.P Dhillon",
+    src:"C:/Users/samrat/Downloads/With You - AP Dhillon 128 Kbps.mp3",
+    img:"C:/Users/samrat/OneDrive/Pictures/Screenshots/Screenshot 2026-01-19 194024.png",
+  }
+];
+const slider = document.getElementById("songs");
+
+let isDown = false;
+let startX;
+let scrollLeft;
+
+const currentTimeEl = document.getElementById("currentTime");
+const durationEl = document.getElementById("duration");
+function formatTime(time){
+  if(isNaN(time)) return "00:00";
+  const min = Math.floor(time / 60);
+  const sec = Math.floor(time % 60);
+  return `${min}:${sec < 10 ? "0" : ""}${sec}`;
+}
+
+let current=0;
+let fav=JSON.parse(localStorage.getItem("fav"))||[];
+const audio=document.getElementById("audio");
+
+function render(list = songs){
+  songsDiv.innerHTML = "";
+
+  list.forEach((s, i) => {
+    songsDiv.innerHTML += `
+      <div class="card">
+        <img src="${s.img}">
+
+        <div class="play" onclick="playFromCard(event, ${i})">
+          <i class="fa fa-play"></i>
+        </div>
+
+        <h4>${s.title}</h4>
+        <p>${s.artist}</p>
+      </div>
+    `;
+  });
+}
+function playFromCard(e, index){
+  e.stopPropagation(); // card click block
+
+  current = index;
+  audio.src = songs[index].src;
+  audio.play();
+
+  playBtn.className = "fa fa-pause";
+  now.innerText = songs[index].title;
+}
+
+const songsDiv=document.getElementById("songs");
+render();
+
+function play(i){
+  current = i;
+
+  audio.src = songs[current].src;
+  audio.play();
+
+  // 🔥 BOTTOM PLAYER UPDATE
+  document.getElementById("playerImg").src = songs[current].img;
+  document.getElementById("playerTitle").innerText = songs[current].title;
+  document.getElementById("playerArtist").innerText = songs[current].artist;
+
+  playBtn.className = "fa fa-pause";
+}
+
+
+audio.addEventListener("timeupdate",()=>{
+  currentTimeEl.innerText = formatTime(audio.currentTime);
+  progress.value = (audio.currentTime / audio.duration) * 100 || 0;
+});
+
+
+function toggle(){
+ audio.paused?audio.play():audio.pause();
+ playBtn.className=audio.paused?"fa fa-play":"fa fa-pause";
+}
+function next(){play((current+1)%songs.length)}
+function prev(){play((current-1+songs.length)%songs.length)}
+
+audio.ontimeupdate=()=>progress.value=(audio.currentTime/audio.duration)*100||0;
+progress.oninput=()=>audio.currentTime=(progress.value/100)*audio.duration;
+
+function toggleFav(){
+ if(fav.includes(current))fav=fav.filter(i=>i!==current);
+ else fav.push(current);
+ localStorage.setItem("fav",JSON.stringify(fav));
+ alert("Favorites updated ❤️");
+}
+
+function showFavorites(){
+ render(fav.map(i=>songs[i]));
+}
+
+function searchSong(q){
+ render(songs.filter(s=>s.title.toLowerCase().includes(q.toLowerCase())));
+}
+
+/* LYRICS */
+function openLyrics(){
+ lyTitle.innerText=songs[current].title;
+ lyText.innerText=songs[current].lyrics;
+ lyrics.style.display="block";
+}
+function closeLyrics(){lyrics.style.display="none";}
+function toggle(){
+  if(audio.paused){
+    audio.play();
+    playBtn.className = "fa fa-pause";
+  }else{
+    audio.pause();
+    playBtn.className = "fa fa-play";
+  }
+}
+
+
+ // start blinking lyrics if open
+ if(lyrics.style.display === "block"){
+   lyText.classList.add("blink");
+ }
+
+
+function toggle(){
+ if(audio.paused){
+   audio.play();
+   playBtn.className="fa fa-pause";
+   lyText.classList.add("blink");
+ }else{
+   audio.pause();
+   playBtn.className="fa fa-play";
+   lyText.classList.remove("blink");
+ }
+}
+
+/* LYRICS */
+let parsedLyrics = [];
+let lastShownIndex = -1;
+
+/* PARSE LYRICS */
+function parseLyrics(text){
+  parsedLyrics = [];
+  lastShownIndex = -1;
+  lyText.innerHTML = "";
+
+  text.split("\n").forEach(line=>{
+    const match = line.match(/\[(\d+):(\d+)\]\s(.+)/);
+    if(match){
+      const time = parseInt(match[1])*60 + parseInt(match[2]);
+      const span = document.createElement("span");
+      span.innerText = match[3];
+      lyText.appendChild(span);
+
+      parsedLyrics.push({ time, element: span });
+    }
+  });
+}
+
+/* OPEN LYRICS */
+function openLyrics(){
+  lyTitle.innerText = songs[current].title;
+  lyrics.style.display = "block";
+
+  parseLyrics(songs[current].lyrics);
+}
+
+
+/* REAL LINE-BY-LINE APPEAR */
+function parseLyrics(text){
+  parsedLyrics = [];
+  lastShownIndex = -1;
+  lyText.innerHTML = "";
+
+  text.split("\n").forEach(line=>{
+    const match = line.match(/\[(\d+):(\d+)(?:\.(\d+))?\]\s*(.+)/);
+
+    if(match){
+      const min = parseInt(match[1]);
+      const sec = parseInt(match[2]);
+      const ms  = match[3] ? parseInt(match[3]) : 0;
+
+      const time = min * 60 + sec + ms / 100;
+
+      const span = document.createElement("span");
+      span.textContent = match[4];
+
+      lyText.appendChild(span);
+      parsedLyrics.push({ time, element: span });
+    }
+  });
+}
+
+
+
+/* SYNC WITH AUDIO */
+function playFromCard(e, index){
+  e.stopPropagation();
+
+  current = index;
+  audio.src = songs[current].src;
+  audio.play();
+
+  document.getElementById("playerImg").src = songs[current].img;
+  document.getElementById("playerTitle").innerText = songs[current].title;
+  document.getElementById("playerArtist").innerText = songs[current].artist;
+
+  playBtn.className = "fa fa-pause";
+}
+
+
+/* MOUSE DRAG (DESKTOP) */
+slider.addEventListener("mousedown", (e) => {
+  isDown = true;
+  slider.classList.add("active");
+  startX = e.pageX - slider.offsetLeft;
+  scrollLeft = slider.scrollLeft;
+});
+
+slider.addEventListener("mouseleave", () => {
+  isDown = false;
+  slider.classList.remove("active");
+});
+
+slider.addEventListener("mouseup", () => {
+  isDown = false;
+  slider.classList.remove("active");
+});
+
+slider.addEventListener("mousemove", (e) => {
+  if (!isDown) return;
+  e.preventDefault();
+  const x = e.pageX - slider.offsetLeft;
+  const walk = (x - startX) * 1.5;
+  slider.scrollLeft = scrollLeft - walk;
+});
+
+/* ===============================
+   AUTO PLAY NEXT SONG (CONTINUOUS)
+================================ */
+
+audio.addEventListener("ended", () => {
+  current++;
+
+  // agar last song khatam ho gaya → wapas first se
+  if (current >= songs.length) {
+    current = 0;
+  }
+
+  play(current);
+});
+
+</script>
+
+
+</script>
+
+</body>
+</html>
